@@ -19,12 +19,14 @@ USE_OPENAI = bool(OPENAI_API_KEY and not OPENAI_API_KEY.startswith("your_"))
 # Sponsor: Guild.ai
 GUILD_API_KEY = os.getenv("GUILD_API_KEY", "")
 GUILD_ORG = os.getenv("GUILD_ORG", "")
+GUILD_WORKSPACE = os.getenv("GUILD_WORKSPACE", "sham~agentintel")
 GUILD_AGENT_NAME = os.getenv("GUILD_AGENT_NAME", "agentintel-swarm")
 
 # Sponsor: Band
 BAND_API_KEY = os.getenv("BAND_API_KEY", "")
+BAND_AGENT_KEY = os.getenv("BAND_AGENT_KEY", "")  # persisted after first register
 BAND_ROOM_ID = os.getenv("BAND_ROOM_ID", "agentintel-swarm")
-BAND_BASE_URL = os.getenv("BAND_BASE_URL", "https://api.band.ai")
+BAND_BASE_URL = os.getenv("BAND_BASE_URL", "https://app.band.ai")
 
 # Sponsor: Actian VectorAI DB (Qdrant-compatible REST API, no auth for local)
 ACTIAN_HOST = os.getenv("ACTIAN_HOST", "localhost")
