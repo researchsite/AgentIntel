@@ -1,0 +1,224 @@
+<svg viewBox="0 0 1100 760" xmlns="http://www.w3.org/2000/svg" font-family="monospace, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="ag" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#34d399"/>
+    </marker>
+    <marker id="ao" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#f97316"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="760" fill="#0f172a"/>
+
+  <text x="550" y="28" text-anchor="middle" fill="#f8fafc" font-size="17" font-weight="bold">AgentIntel — Component Map</text>
+  <text x="550" y="46" text-anchor="middle" fill="#64748b" font-size="10">file → file dependencies · all paths relative to project root</text>
+
+  <!-- ────── COLUMN HEADERS ────── -->
+  <text x="90"  y="74" text-anchor="middle" fill="#475569" font-size="10" font-weight="bold">FRONTEND</text>
+  <text x="300" y="74" text-anchor="middle" fill="#475569" font-size="10" font-weight="bold">BACKEND CORE</text>
+  <text x="530" y="74" text-anchor="middle" fill="#475569" font-size="10" font-weight="bold">AGENTS</text>
+  <text x="760" y="74" text-anchor="middle" fill="#475569" font-size="10" font-weight="bold">TOOLS</text>
+  <text x="970" y="74" text-anchor="middle" fill="#475569" font-size="10" font-weight="bold">SPONSORS</text>
+
+  <!-- Column dividers -->
+  <line x1="190" y1="60" x2="190" y2="750" stroke="#1e293b" stroke-width="1"/>
+  <line x1="420" y1="60" x2="420" y2="750" stroke="#1e293b" stroke-width="1"/>
+  <line x1="660" y1="60" x2="660" y2="750" stroke="#1e293b" stroke-width="1"/>
+  <line x1="870" y1="60" x2="870" y2="750" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- ════ FRONTEND ════ -->
+  <!-- app/page.tsx -->
+  <rect x="20" y="90" width="155" height="56" rx="6" fill="#1a2535" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="97" y="108" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">app/page.tsx</text>
+  <text x="97" y="122" text-anchor="middle" fill="#475569" font-size="8">React SPA · query input</text>
+  <text x="97" y="134" text-anchor="middle" fill="#475569" font-size="8">SSE · tabs · results display</text>
+
+  <!-- lib/api.ts -->
+  <rect x="20" y="162" width="155" height="44" rx="6" fill="#1a2535" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="97" y="180" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">lib/api.ts</text>
+  <text x="97" y="194" text-anchor="middle" fill="#475569" font-size="8">analyzeQuery · connectStream</text>
+  <text x="97" y="206" text-anchor="middle" fill="#475569" font-size="8">getLatestResult · getHealth</text>
+
+  <!-- app/layout.tsx -->
+  <rect x="20" y="222" width="155" height="34" rx="6" fill="#1a2535" stroke="#334155" stroke-width="1"/>
+  <text x="97" y="239" text-anchor="middle" fill="#64748b" font-size="10">app/layout.tsx</text>
+  <text x="97" y="251" text-anchor="middle" fill="#334155" font-size="8">Tailwind wrapper</text>
+
+  <!-- page → api -->
+  <line x1="97" y1="146" x2="97" y2="162" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <!-- ════ BACKEND CORE ════ -->
+  <!-- main.py -->
+  <rect x="210" y="90" width="185" height="64" rx="6" fill="#1c2235" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="302" y="108" text-anchor="middle" fill="#a5b4fc" font-size="10" font-weight="bold">backend/main.py</text>
+  <text x="302" y="122" text-anchor="middle" fill="#475569" font-size="8">FastAPI app · ThreadPoolExecutor</text>
+  <text x="302" y="134" text-anchor="middle" fill="#475569" font-size="8">SSE broadcast · _main_loop</text>
+  <text x="302" y="146" text-anchor="middle" fill="#475569" font-size="8">/analyze /stream /result /health</text>
+
+  <!-- config.py -->
+  <rect x="210" y="170" width="185" height="52" rx="6" fill="#1c2235" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="302" y="188" text-anchor="middle" fill="#a5b4fc" font-size="10" font-weight="bold">backend/config.py</text>
+  <text x="302" y="202" text-anchor="middle" fill="#475569" font-size="8">env vars · TARGET_URLS</text>
+  <text x="302" y="214" text-anchor="middle" fill="#475569" font-size="8">COMPETITOR_URLS · USE_OPENAI</text>
+
+  <!-- swarm/loop.py -->
+  <rect x="210" y="238" width="185" height="52" rx="6" fill="#1c2235" stroke="#818cf8" stroke-width="1.5"/>
+  <text x="302" y="256" text-anchor="middle" fill="#a5b4fc" font-size="10" font-weight="bold">swarm/loop.py</text>
+  <text x="302" y="270" text-anchor="middle" fill="#475569" font-size="8">EvolutionLoop · run_once()</text>
+  <text x="302" y="282" text-anchor="middle" fill="#475569" font-size="8">quality scoring · learnings</text>
+
+  <!-- swarm/orchestrator.py -->
+  <rect x="210" y="306" width="185" height="52" rx="6" fill="#1c2235" stroke="#818cf8" stroke-width="1.5"/>
+  <text x="302" y="324" text-anchor="middle" fill="#a5b4fc" font-size="10" font-weight="bold">swarm/orchestrator.py</text>
+  <text x="302" y="338" text-anchor="middle" fill="#475569" font-size="8">SwarmOrchestrator.run()</text>
+  <text x="302" y="350" text-anchor="middle" fill="#475569" font-size="8">parallel agents · assembles result</text>
+
+  <!-- ingest.py -->
+  <rect x="210" y="374" width="185" height="40" rx="6" fill="#1a2018" stroke="#22c55e" stroke-width="1"/>
+  <text x="302" y="391" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">backend/ingest.py</text>
+  <text x="302" y="405" text-anchor="middle" fill="#475569" font-size="8">pre-populate cache + Actian</text>
+
+  <!-- main → loop → orchestrator -->
+  <line x1="302" y1="154" x2="302" y2="170" stroke="#6366f1" stroke-width="1.2" marker-end="url(#a)"/>
+  <line x1="302" y1="222" x2="302" y2="238" stroke="#6366f1" stroke-width="1.2" marker-end="url(#a)"/>
+  <line x1="302" y1="290" x2="302" y2="306" stroke="#6366f1" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <!-- ════ AGENTS ════ -->
+  <!-- agents/base.py -->
+  <rect x="440" y="90" width="195" height="64" rx="6" fill="#1a1f35" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="537" y="108" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="bold">agents/base.py</text>
+  <text x="537" y="122" text-anchor="middle" fill="#475569" font-size="8">BaseAgent · _llm() router</text>
+  <text x="537" y="134" text-anchor="middle" fill="#475569" font-size="8">_llm_openai() / _llm_ollama()</text>
+  <text x="537" y="146" text-anchor="middle" fill="#475569" font-size="8">_parse_json() · emit() · run()</text>
+
+  <!-- agents/planner.py -->
+  <rect x="440" y="170" width="195" height="40" rx="6" fill="#14291f" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="537" y="188" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">agents/planner.py  🧭</text>
+  <text x="537" y="202" text-anchor="middle" fill="#475569" font-size="8">intent + agent focus via LLM</text>
+
+  <!-- agents/website.py -->
+  <rect x="440" y="226" width="195" height="40" rx="6" fill="#1a1f35" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="537" y="244" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">agents/website.py  🌐</text>
+  <text x="537" y="258" text-anchor="middle" fill="#475569" font-size="8">scrape 5 pages · vectorstore · LLM</text>
+
+  <!-- agents/competitor.py -->
+  <rect x="440" y="282" width="195" height="40" rx="6" fill="#1a1f35" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="537" y="300" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">agents/competitor.py  🔍</text>
+  <text x="537" y="314" text-anchor="middle" fill="#475569" font-size="8">scrape LangChain+CrewAI · LLM</text>
+
+  <!-- agents/knowledge.py -->
+  <rect x="440" y="338" width="195" height="40" rx="6" fill="#1f1f2e" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="537" y="356" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="bold">agents/knowledge.py  🧠</text>
+  <text x="537" y="370" text-anchor="middle" fill="#475569" font-size="8">NetworkX graph · concept coverage</text>
+
+  <!-- agents/geo.py -->
+  <rect x="440" y="394" width="195" height="40" rx="6" fill="#1f2318" stroke="#84cc16" stroke-width="1.5"/>
+  <text x="537" y="412" text-anchor="middle" fill="#bef264" font-size="10" font-weight="bold">agents/geo.py  📡</text>
+  <text x="537" y="426" text-anchor="middle" fill="#475569" font-size="8">AEO/GEO scoring · 7 criteria</text>
+
+  <!-- agents/gap.py -->
+  <rect x="440" y="450" width="195" height="40" rx="6" fill="#221f1a" stroke="#f97316" stroke-width="1.5"/>
+  <text x="537" y="468" text-anchor="middle" fill="#fdba74" font-size="10" font-weight="bold">agents/gap.py  🕳️</text>
+  <text x="537" y="482" text-anchor="middle" fill="#475569" font-size="8">gap types · priority · evidence</text>
+
+  <!-- agents/recommendation.py -->
+  <rect x="440" y="506" width="195" height="40" rx="6" fill="#1f1a14" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="537" y="524" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="bold">agents/recommendation.py  🎯</text>
+  <text x="537" y="538" text-anchor="middle" fill="#475569" font-size="8">ranked recs · exec summary</text>
+
+  <!-- All agents inherit base.py -->
+  <line x1="537" y1="154" x2="537" y2="170" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="210" x2="537" y2="226" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="266" x2="537" y2="282" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="322" x2="537" y2="338" stroke="#7c3aed" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="378" x2="537" y2="394" stroke="#84cc16" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="434" x2="537" y2="450" stroke="#f97316" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="537" y1="490" x2="537" y2="506" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- ════ TOOLS ════ -->
+  <!-- tools/scraper.py -->
+  <rect x="680" y="90" width="170" height="56" rx="6" fill="#1a1f1f" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="765" y="108" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="bold">tools/scraper.py</text>
+  <text x="765" y="122" text-anchor="middle" fill="#475569" font-size="8">scrape_pages() · BeautifulSoup</text>
+  <text x="765" y="134" text-anchor="middle" fill="#475569" font-size="8">24h disk cache · MD5 keys</text>
+
+  <!-- tools/vectorstore.py -->
+  <rect x="680" y="162" width="170" height="56" rx="6" fill="#1a1f1f" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="765" y="180" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="bold">tools/vectorstore.py</text>
+  <text x="765" y="194" text-anchor="middle" fill="#475569" font-size="8">48-dim TF-IDF · cosine sim</text>
+  <text x="765" y="206" text-anchor="middle" fill="#475569" font-size="8">threading.Lock · JSON persist</text>
+
+  <!-- tools/publisher.py -->
+  <rect x="680" y="234" width="170" height="44" rx="6" fill="#1a1f1f" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="765" y="252" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="bold">tools/publisher.py</text>
+  <text x="765" y="266" text-anchor="middle" fill="#475569" font-size="8">publish() → cited.md (Markdown)</text>
+
+  <!-- website/competitor → scraper -->
+  <line x1="635" y1="240" x2="680" y2="118" stroke="#06b6d4" stroke-width="1" marker-end="url(#a)"/>
+  <line x1="635" y1="295" x2="680" y2="124" stroke="#06b6d4" stroke-width="1" marker-end="url(#a)"/>
+
+  <!-- website/competitor/geo → vectorstore -->
+  <line x1="635" y1="245" x2="680" y2="180" stroke="#06b6d4" stroke-width="1" marker-end="url(#a)"/>
+
+  <!-- orchestrator → publisher -->
+  <line x1="395" y1="338" x2="680" y2="256" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#a)"/>
+
+  <!-- ════ SPONSORS ════ -->
+  <!-- sponsors/band.py -->
+  <rect x="890" y="90" width="185" height="56" rx="6" fill="#1a1f2e" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="982" y="108" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">sponsors/band.py  🎸</text>
+  <text x="982" y="122" text-anchor="middle" fill="#475569" font-size="8">BandBus · register agent</text>
+  <text x="982" y="134" text-anchor="middle" fill="#475569" font-size="8">post() → /api/v1/agent/chats</text>
+
+  <!-- sponsors/guild.py -->
+  <rect x="890" y="162" width="185" height="56" rx="6" fill="#1e1a2e" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="982" y="180" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="bold">sponsors/guild.py  🏛️</text>
+  <text x="982" y="194" text-anchor="middle" fill="#475569" font-size="8">GuildMonitor · start_run()</text>
+  <text x="982" y="208" text-anchor="middle" fill="#475569" font-size="8">log_agent_event() · complete_run()</text>
+
+  <!-- sponsors/actian.py -->
+  <rect x="890" y="234" width="185" height="64" rx="6" fill="#1a2018" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="982" y="252" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">sponsors/actian.py  🗄️</text>
+  <text x="982" y="266" text-anchor="middle" fill="#475569" font-size="8">ActianStore · Qdrant REST :6573</text>
+  <text x="982" y="278" text-anchor="middle" fill="#475569" font-size="8">store_chunk() · store_result()</text>
+  <text x="982" y="290" text-anchor="middle" fill="#475569" font-size="8">search() · 48-dim vectors</text>
+
+  <!-- Connections from orchestrator to sponsors -->
+  <line x1="395" y1="310" x2="890" y2="118" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,4"/>
+  <line x1="395" y1="320" x2="890" y2="190" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,4"/>
+  <line x1="395" y1="330" x2="890" y2="255" stroke="#22c55e" stroke-width="1" stroke-dasharray="3,4"/>
+
+  <!-- ─── OUTPUT FILES ─── -->
+  <rect x="680" y="310" width="170" height="40" rx="6" fill="#1f1a14" stroke="#f59e0b" stroke-width="1"/>
+  <text x="765" y="328" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="bold">cited.md  📄</text>
+  <text x="765" y="342" text-anchor="middle" fill="#475569" font-size="8">swarm output · Markdown</text>
+
+  <rect x="680" y="364" width="170" height="40" rx="6" fill="#1a1f2e" stroke="#334155" stroke-width="1"/>
+  <text x="765" y="382" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">data/learnings.json</text>
+  <text x="765" y="396" text-anchor="middle" fill="#334155" font-size="8">quality scores · learnings history</text>
+
+  <rect x="680" y="418" width="170" height="40" rx="6" fill="#1a1f2e" stroke="#334155" stroke-width="1"/>
+  <text x="765" y="436" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">data/vectorstore.json</text>
+  <text x="765" y="450" text-anchor="middle" fill="#334155" font-size="8">local doc embeddings</text>
+
+  <rect x="680" y="472" width="170" height="40" rx="6" fill="#1a1f1f" stroke="#334155" stroke-width="1"/>
+  <text x="765" y="490" text-anchor="middle" fill="#64748b" font-size="10" font-weight="bold">data/scrape_cache/</text>
+  <text x="765" y="504" text-anchor="middle" fill="#334155" font-size="8">24h HTML cache files</text>
+
+  <!-- tools connections to data files -->
+  <line x1="765" y1="278" x2="765" y2="418" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="765" y1="146" x2="765" y2="472" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- Legend -->
+  <rect x="20" y="680" width="250" height="68" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+  <text x="145" y="696" text-anchor="middle" fill="#475569" font-size="9" font-weight="bold">LEGEND</text>
+  <line x1="30" y1="710" x2="65" y2="710" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="70" y="714" fill="#64748b" font-size="9">calls / imports</text>
+  <line x1="30" y1="726" x2="65" y2="726" stroke="#60a5fa" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="70" y="730" fill="#64748b" font-size="9">writes to (async/background)</text>
+  <line x1="30" y1="742" x2="65" y2="742" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="70" y="746" fill="#334155" font-size="9">file produced / persisted</text>
+</svg>

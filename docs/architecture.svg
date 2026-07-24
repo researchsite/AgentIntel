@@ -1,0 +1,155 @@
+<svg viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg" font-family="monospace, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#fb923c"/>
+    </marker>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="720" fill="#0f172a"/>
+
+  <!-- Title -->
+  <text x="500" y="32" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="bold">AgentIntel — Website Intelligence Swarm Architecture</text>
+  <text x="500" y="52" text-anchor="middle" fill="#64748b" font-size="11">FastAPI + 7-Agent Swarm + 3 Sponsor Integrations</text>
+
+  <!-- ── USER LAYER ── -->
+  <rect x="420" y="70" width="160" height="44" rx="8" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="88" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="bold">👤 USER BROWSER</text>
+  <text x="500" y="104" text-anchor="middle" fill="#64748b" font-size="10">localhost:3000 (Next.js)</text>
+
+  <!-- User → FastAPI (SSE + POST) -->
+  <line x1="500" y1="114" x2="500" y2="140" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="512" y="132" fill="#64748b" font-size="9">POST /analyze · GET /stream (SSE)</text>
+
+  <!-- ── FASTAPI ── -->
+  <rect x="380" y="140" width="240" height="50" rx="8" fill="#1e293b" stroke="#60a5fa" stroke-width="2" filter="url(#shadow)"/>
+  <text x="500" y="160" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="bold">⚡ FastAPI  :8000</text>
+  <text x="500" y="178" text-anchor="middle" fill="#475569" font-size="9">ThreadPoolExecutor · SSE broadcast · /analyze /stream /result</text>
+
+  <!-- FastAPI → EvolutionLoop -->
+  <line x1="500" y1="190" x2="500" y2="218" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── EVOLUTION LOOP ── -->
+  <rect x="370" y="218" width="260" height="44" rx="8" fill="#1c2d3f" stroke="#818cf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="238" text-anchor="middle" fill="#a5b4fc" font-size="11" font-weight="bold">🔄 EvolutionLoop</text>
+  <text x="500" y="254" text-anchor="middle" fill="#475569" font-size="9">scores quality · extracts learnings · injects into next iteration</text>
+
+  <!-- EvolutionLoop → Orchestrator -->
+  <line x1="500" y1="262" x2="500" y2="290" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── ORCHESTRATOR ── -->
+  <rect x="360" y="290" width="280" height="44" rx="8" fill="#1c2d3f" stroke="#6366f1" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="310" text-anchor="middle" fill="#c7d2fe" font-size="11" font-weight="bold">🧭 SwarmOrchestrator</text>
+  <text x="500" y="326" text-anchor="middle" fill="#475569" font-size="9">coordinates 7 agents · assembles result · publishes cited.md</text>
+
+  <!-- Orchestrator → Planner -->
+  <line x1="500" y1="334" x2="500" y2="358" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── PLANNER ── -->
+  <rect x="415" y="358" width="170" height="38" rx="8" fill="#14291f" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="374" text-anchor="middle" fill="#86efac" font-size="11" font-weight="bold">🧭 PlannerAgent</text>
+  <text x="500" y="388" text-anchor="middle" fill="#475569" font-size="9">routes query · sets focus per agent</text>
+
+  <!-- Planner splits to Website + Competitor (parallel) -->
+  <line x1="440" y1="396" x2="260" y2="436" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="560" y1="396" x2="740" y2="436" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="350" y="422" text-anchor="middle" fill="#64748b" font-size="9" font-style="italic">parallel</text>
+
+  <!-- ── WEBSITE AGENT ── -->
+  <rect x="150" y="436" width="180" height="52" rx="8" fill="#1a1f35" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="240" y="454" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="bold">🌐 WebsiteAgent</text>
+  <text x="240" y="468" text-anchor="middle" fill="#475569" font-size="9">scrapes 5 OpenAI doc pages</text>
+  <text x="240" y="480" text-anchor="middle" fill="#475569" font-size="9">→ vectorstore · 9 concepts</text>
+
+  <!-- ── COMPETITOR AGENT ── -->
+  <rect x="670" y="436" width="180" height="52" rx="8" fill="#1a1f35" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="760" y="454" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="bold">🔍 CompetitorAgent</text>
+  <text x="760" y="468" text-anchor="middle" fill="#475569" font-size="9">scrapes LangChain + CrewAI</text>
+  <text x="760" y="480" text-anchor="middle" fill="#475569" font-size="9">→ vectorstore · 6 pages</text>
+
+  <!-- Website + Competitor → Knowledge -->
+  <line x1="240" y1="488" x2="440" y2="536" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="760" y1="488" x2="560" y2="536" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── KNOWLEDGE AGENT ── -->
+  <rect x="415" y="536" width="170" height="44" rx="8" fill="#1f1f2e" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="555" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="bold">🧠 KnowledgeAgent</text>
+  <text x="500" y="569" text-anchor="middle" fill="#475569" font-size="9">NetworkX graph · 16 concepts · 17 edges</text>
+
+  <!-- Knowledge → GEO (side-by-side) -->
+  <line x1="470" y1="580" x2="290" y2="612" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── GEO AGENT ── -->
+  <rect x="160" y="612" width="180" height="44" rx="8" fill="#1f2318" stroke="#84cc16" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="250" y="631" text-anchor="middle" fill="#bef264" font-size="11" font-weight="bold">📡 GeoAgent</text>
+  <text x="250" y="645" text-anchor="middle" fill="#475569" font-size="9">AEO/GEO scoring · 7 criteria · avg 5.4/10</text>
+
+  <!-- Knowledge → Gap -->
+  <line x1="530" y1="580" x2="710" y2="612" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── GAP AGENT ── -->
+  <rect x="660" y="612" width="180" height="44" rx="8" fill="#221f1a" stroke="#f97316" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="750" y="631" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="bold">🕳️ GapAgent</text>
+  <text x="750" y="645" text-anchor="middle" fill="#475569" font-size="9">content gap analysis · 6 gaps found</text>
+
+  <!-- GEO + Gap → Recommendation -->
+  <line x1="290" y1="656" x2="420" y2="676" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="710" y1="656" x2="580" y2="676" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── RECOMMENDATION AGENT ── -->
+  <rect x="370" y="676" width="260" height="34" rx="8" fill="#1f1a14" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="694" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="bold">🎯 RecommendationAgent  →  6 recs · +62%</text>
+
+  <!-- ── SPONSOR OUTPUTS (right side) ── -->
+  <!-- Band -->
+  <rect x="820" y="158" width="155" height="40" rx="6" fill="#1a1f2e" stroke="#3b82f6" stroke-width="1"/>
+  <text x="897" y="174" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">🎸 Band.ai</text>
+  <text x="897" y="188" text-anchor="middle" fill="#475569" font-size="9">agent events → jam rooms</text>
+
+  <!-- Guild -->
+  <rect x="820" y="210" width="155" height="40" rx="6" fill="#1e1a2e" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="897" y="226" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="bold">🏛️ Guild.ai</text>
+  <text x="897" y="240" text-anchor="middle" fill="#475569" font-size="9">run tracking + quality log</text>
+
+  <!-- Actian -->
+  <rect x="820" y="262" width="155" height="40" rx="6" fill="#1a2018" stroke="#22c55e" stroke-width="1"/>
+  <text x="897" y="278" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">🗄️ Actian VectorAI DB</text>
+  <text x="897" y="292" text-anchor="middle" fill="#475569" font-size="9">Qdrant REST :6573</text>
+
+  <!-- cited.md -->
+  <rect x="820" y="314" width="155" height="40" rx="6" fill="#1f1a14" stroke="#f59e0b" stroke-width="1"/>
+  <text x="897" y="330" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="bold">📄 cited.md</text>
+  <text x="897" y="344" text-anchor="middle" fill="#475569" font-size="9">published output (Markdown)</text>
+
+  <!-- Disk Cache -->
+  <rect x="820" y="366" width="155" height="40" rx="6" fill="#1a1f1f" stroke="#06b6d4" stroke-width="1"/>
+  <text x="897" y="382" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="bold">💾 Scrape Cache</text>
+  <text x="897" y="396" text-anchor="middle" fill="#475569" font-size="9">24h TTL · MD5 keys</text>
+
+  <!-- Connections from Orchestrator to sponsors -->
+  <line x1="640" y1="312" x2="820" y2="178" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <line x1="640" y1="318" x2="820" y2="230" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <line x1="640" y1="325" x2="820" y2="282" stroke="#22c55e" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <line x1="640" y1="332" x2="820" y2="334" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+
+  <!-- Scraper to disk cache -->
+  <line x1="240" y1="475" x2="820" y2="383" stroke="#06b6d4" stroke-width="1" stroke-dasharray="3,4"/>
+
+  <!-- Legend -->
+  <rect x="20" y="640" width="130" height="70" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="85" y="656" text-anchor="middle" fill="#64748b" font-size="9" font-weight="bold">LEGEND</text>
+  <line x1="30" y1="668" x2="60" y2="668" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="65" y="672" fill="#64748b" font-size="9">data flow</text>
+  <line x1="30" y1="684" x2="60" y2="684" stroke="#60a5fa" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="65" y="688" fill="#64748b" font-size="9">sponsor write</text>
+  <text x="30" y="703" fill="#475569" font-size="8">parallel: website+competitor</text>
+</svg>
