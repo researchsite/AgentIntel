@@ -1,4 +1,4 @@
-# AgentIntel — Start All Services
+﻿# AgentIntel — Start All Services
 # Usage: .\start_all.ps1
 
 Write-Host ""
@@ -32,7 +32,7 @@ Write-Host "      Waiting for Actian REST API (port 6573)..." -ForegroundColor G
 $ready = $false
 for ($i = 0; $i -lt 10; $i++) {
     try {
-        $r = Invoke-RestMethod -Uri "http://localhost:6573/collections" -TimeoutSec 2 -ErrorAction Stop
+        $r = Invoke-RestMethod -Uri "http://127.0.0.1:6573/collections" -TimeoutSec 2 -ErrorAction Stop
         $ready = $true
         break
     } catch { Start-Sleep -Seconds 1 }
@@ -58,16 +58,16 @@ $backendJob = Start-Job -ScriptBlock {
 
 # Wait for backend to be ready
 $backendReady = $false
-for ($i = 0; $i -lt 20; $i++) {
+for ($i = 0; $i -lt 60; $i++) {
     Start-Sleep -Seconds 1
     try {
-        $h = Invoke-RestMethod -Uri "http://localhost:8000/health" -TimeoutSec 2 -ErrorAction Stop
+        $h = Invoke-RestMethod -Uri "http://127.0.0.1:8000/health" -TimeoutSec 2 -ErrorAction Stop
         $backendReady = $true
         Write-Host "      Backend ready. Ollama=$($h.ollama) Band=$($h.band_connected) Guild=$($h.guild_connected) Actian=$($h.actian_connected)" -ForegroundColor Green
         break
     } catch {}
 }
-if (-not $backendReady) { Write-Host "      WARNING: Backend did not respond within 20s." -ForegroundColor Red }
+if (-not $backendReady) { Write-Host "      WARNING: Backend did not respond within 60s." -ForegroundColor Red }
 
 # ── 3. Next.js frontend ───────────────────────────────────────────────────────
 Write-Host ""
@@ -104,7 +104,8 @@ if ($frontendPort) {
 Write-Host ""
 Write-Host "=== All services started ===" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "  Frontend:  http://localhost:$($frontendPort ?? 3000)" -ForegroundColor White
+$displayFrontendPort = if ($frontendPort) { $frontendPort } else { 3000 }
+Write-Host "  Frontend:  http://localhost:$displayFrontendPort" -ForegroundColor White
 Write-Host "  Backend:   http://localhost:8000" -ForegroundColor White
 Write-Host "  API docs:  http://localhost:8000/docs" -ForegroundColor White
 Write-Host "  Health:    http://localhost:8000/health" -ForegroundColor White

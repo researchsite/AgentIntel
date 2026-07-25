@@ -36,7 +36,7 @@ class SwarmOrchestrator:
         actian = get_actian()
 
         band.broadcast_start(session_id, query)
-        guild.start_run(session_id, query, iteration)
+        guild_run_id = guild.start_run(session_id, query, iteration)
 
         def agent_step(name, status, summary=""):
             entry = self._step(name, status, summary)
@@ -156,7 +156,7 @@ class SwarmOrchestrator:
                 "https://docs.crewai.com/introduction",
             ],
             "band_messages": len(band.message_log),
-            "guild_run_id": guild._current_run_id,
+            "guild_run_id": guild_run_id,
             "actian_connected": actian.is_connected,
         }
 

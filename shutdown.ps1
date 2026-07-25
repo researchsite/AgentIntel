@@ -1,4 +1,4 @@
-# AgentIntel — Safe Shutdown Script
+﻿# AgentIntel — Safe Shutdown Script
 # Stops: FastAPI backend, Next.js frontend, Actian VectorAI DB services
 
 Write-Host ""
@@ -23,11 +23,11 @@ $ports = @(3000, 7000)
 foreach ($port in $ports) {
     $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     if ($conn) {
-        $pid = $conn.OwningProcess
-        $proc = Get-Process -Id $pid -ErrorAction SilentlyContinue
+        $processId = $conn.OwningProcess
+        $proc = Get-Process -Id $processId -ErrorAction SilentlyContinue
         if ($proc) {
-            Stop-Process -Id $pid -Force -Confirm:$false
-            Write-Host "      Stopped $($proc.Name) (PID $pid) on port $port." -ForegroundColor Green
+            Stop-Process -Id $processId -Force -Confirm:$false
+            Write-Host "      Stopped $($proc.Name) (PID $processId) on port $port." -ForegroundColor Green
         }
     }
 }

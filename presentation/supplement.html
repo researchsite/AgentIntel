@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentIntel — Technical Deep Dive</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #060612;
+    --surface: rgba(255,255,255,0.04);
+    --surface2: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --cyan: #00d4ff;
+    --purple: #7c3aed;
+    --purple-light: #a78bfa;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --red: #f87171;
+    --text: #f0f0ff;
+    --dim: rgba(240,240,255,0.55);
+    --grad: linear-gradient(135deg, #00d4ff 0%, #7c3aed 100%);
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Inter', 'Segoe UI', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,6,18,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex; align-items: center; gap: 0;
+    height: 52px;
+  }
+  .nav-logo {
+    font-size: 15px; font-weight: 800; letter-spacing: -0.01em;
+    background: var(--grad); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+    margin-right: 32px; white-space: nowrap;
+  }
+  .nav-links { display: flex; gap: 4px; flex: 1; }
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 13px; font-weight: 600; color: var(--dim);
+    text-decoration: none; transition: all 0.15s;
+    cursor: pointer;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--text); background: var(--surface2); }
+  .nav-badge {
+    margin-left: auto;
+    padding: 4px 12px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    border: 1px solid rgba(0,212,255,0.3); color: var(--cyan);
+    background: rgba(0,212,255,0.06);
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    max-width: 1100px; margin: 0 auto;
+    padding: 72px 40px; position: relative; z-index: 1;
+  }
+  section + section {
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── SECTION HEADER ── */
+  .sec-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--cyan); margin-bottom: 12px;
+  }
+  .sec-title {
+    font-size: clamp(28px, 3.5vw, 44px); font-weight: 800;
+    letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 16px;
+  }
+  .sec-sub {
+    font-size: 17px; color: var(--dim); line-height: 1.6;
+    max-width: 680px; margin-bottom: 48px;
+  }
+  .grad-text {
+    background: var(--grad); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px 32px;
+  }
+  .card-title {
+    font-size: 16px; font-weight: 700; margin-bottom: 10px;
+  }
+  .card-body { font-size: 14px; color: var(--dim); line-height: 1.6; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+    border: 1px solid; white-space: nowrap;
+  }
+  .b-cyan   { border-color: var(--cyan);         color: var(--cyan);         background: rgba(0,212,255,0.08); }
+  .b-purple { border-color: var(--purple-light);  color: var(--purple-light); background: rgba(124,58,237,0.1); }
+  .b-amber  { border-color: var(--amber);         color: var(--amber);        background: rgba(245,158,11,0.08); }
+  .b-green  { border-color: var(--green);         color: var(--green);        background: rgba(16,185,129,0.08); }
+  .b-red    { border-color: var(--red);           color: var(--red);          background: rgba(248,113,113,0.08); }
+
+  /* ═══════════════════════════════════
+     SECTION 1: ARCHITECTURE
+  ═══════════════════════════════════ */
+
+  /* System layers */
+  .arch-layers {
+    display: flex; flex-direction: column; gap: 3px;
+    margin-bottom: 40px;
+  }
+  .arch-layer {
+    display: grid; grid-template-columns: 140px 1fr; align-items: stretch;
+    border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .arch-layer-label {
+    background: var(--surface2); padding: 16px 20px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--dim);
+    display: flex; align-items: center;
+    border-right: 1px solid var(--border);
+  }
+  .arch-layer-items {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 14px 20px; background: var(--surface);
+  }
+  .arch-chip {
+    padding: 6px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .arch-chip.hi { border-color: rgba(0,212,255,0.2); color: var(--cyan); }
+  .arch-chip.md { border-color: rgba(124,58,237,0.2); color: var(--purple-light); }
+  .arch-chip.lo { border-color: rgba(245,158,11,0.2); color: var(--amber); }
+  .arch-chip.gr { border-color: rgba(16,185,129,0.2); color: var(--green); }
+  .arch-arrow {
+    text-align: center; font-size: 14px; color: var(--dim); padding: 4px;
+  }
+
+  /* Agent flow diagram */
+  .agent-flow {
+    display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; gap: 0;
+    align-items: start; margin-bottom: 40px;
+  }
+  .flow-col { display: flex; flex-direction: column; gap: 8px; }
+  .flow-col-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--dim); text-align: center; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border); margin-bottom: 4px;
+  }
+  .flow-node {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .flow-node.primary { border-color: rgba(0,212,255,0.25); }
+  .flow-node.output  { border-color: rgba(16,185,129,0.25); }
+  .fn-name { font-size: 13px; font-weight: 700; }
+  .fn-desc { font-size: 11px; color: var(--dim); line-height: 1.3; }
+  .flow-connector {
+    display: flex; align-items: center; justify-content: center;
+    padding-top: 48px; font-size: 18px; color: var(--cyan); opacity: 0.4;
+  }
+
+  /* Data flow table */
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 40px; }
+  .data-table th {
+    text-align: left; padding: 10px 16px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--dim); border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 12px 16px; font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: top;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table td:first-child { font-weight: 600; white-space: nowrap; }
+  .data-table code {
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 12px; padding: 2px 6px;
+    background: var(--surface2); border-radius: 4px;
+    border: 1px solid var(--border); color: var(--cyan);
+  }
+
+  /* ═══════════════════════════════════
+     SECTION 2: LESSONS LEARNED
+  ═══════════════════════════════════ */
+  .lessons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .lesson-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 28px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .lesson-header { display: flex; align-items: flex-start; gap: 12px; }
+  .lesson-num {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--grad); display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; flex-shrink: 0; color: #fff;
+  }
+  .lesson-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .lesson-body { font-size: 13px; color: var(--dim); line-height: 1.6; }
+  .lesson-body strong { color: var(--text); font-weight: 600; }
+  .lesson-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .lesson-card.discovery { border-color: rgba(0,212,255,0.15); }
+  .lesson-card.gotcha    { border-color: rgba(248,113,113,0.15); }
+  .lesson-card.win       { border-color: rgba(16,185,129,0.15); }
+
+  /* Code block */
+  .codeblock {
+    background: #0a0a16; border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 12px; line-height: 1.6; overflow-x: auto;
+    margin-top: 10px;
+  }
+  .c-comment { color: rgba(240,240,255,0.3); }
+  .c-key     { color: var(--cyan); }
+  .c-val     { color: var(--amber); }
+  .c-str     { color: var(--green); }
+  .c-kw      { color: var(--purple-light); }
+
+  /* ═══════════════════════════════════
+     SECTION 3: SETUP
+  ═══════════════════════════════════ */
+  .setup-steps { display: flex; flex-direction: column; gap: 24px; }
+  .step {
+    display: grid; grid-template-columns: 48px 1fr; gap: 20px;
+    align-items: start;
+  }
+  .step-num {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: var(--cyan);
+    flex-shrink: 0;
+  }
+  .step-content { display: flex; flex-direction: column; gap: 10px; }
+  .step-title { font-size: 18px; font-weight: 700; }
+  .step-desc { font-size: 14px; color: var(--dim); line-height: 1.5; }
+  .step-desc a { color: var(--cyan); text-decoration: none; }
+  .cmd {
+    background: #0a0a16; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 13px; color: var(--text); overflow-x: auto;
+    position: relative;
+  }
+  .cmd .prompt { color: var(--cyan); user-select: none; }
+  .cmd .comment { color: rgba(240,240,255,0.3); }
+  .env-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-top: 8px;
+  }
+  .env-item {
+    background: #0a0a16; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+  }
+  .env-key {
+    font-family: monospace; font-size: 12px; font-weight: 700;
+    color: var(--cyan); margin-bottom: 4px;
+  }
+  .env-val { font-size: 12px; color: var(--dim); }
+  .env-req { color: var(--red); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+  .env-opt { color: var(--green); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+
+  /* Health check table */
+  .health-table { width: 100%; border-collapse: collapse; }
+  .health-table td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .health-table td:first-child { font-weight: 600; font-family: monospace; font-size: 12px; color: var(--cyan); }
+  .dot-green::before { content: '●'; color: var(--green); margin-right: 6px; }
+  .dot-amber::before { content: '●'; color: var(--amber); margin-right: 6px; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 40px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--dim);
+    position: relative; z-index: 1;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer strong { color: var(--text); }
+
+  /* responsive */
+  @media (max-width: 768px) {
+    .lessons-grid { grid-template-columns: 1fr; }
+    .agent-flow { grid-template-columns: 1fr; }
+    .env-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-logo">AgentIntel</div>
+  <div class="nav-links">
+    <a class="nav-link active" onclick="scrollTo('#arch')">Architecture</a>
+    <a class="nav-link" onclick="scrollTo('#lessons')">Lessons Learned</a>
+    <a class="nav-link" onclick="scrollTo('#setup')">Setup Guide</a>
+  </div>
+  <div class="nav-badge">Technical Deep Dive</div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 1: TECHNICAL ARCHITECTURE
+═══════════════════════════════════════════════ -->
+<section id="arch">
+  <div class="sec-label">Section 01</div>
+  <h2 class="sec-title">Technical <span class="grad-text">Architecture</span></h2>
+  <p class="sec-sub">A full-stack multi-agent system: Next.js frontend, FastAPI backend, 7 cooperative AI agents, real-time SSE streaming, and 3 sponsor integrations running simultaneously.</p>
+
+  <!-- SYSTEM LAYERS -->
+  <div style="margin-bottom: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim);">System Layers</div>
+  <div class="arch-layers">
+    <div class="arch-layer">
+      <div class="arch-layer-label">UI Layer</div>
+      <div class="arch-layer-items">
+        <div class="arch-chip hi">Next.js 15 · App Router</div>
+        <div class="arch-chip hi">React · TypeScript</div>
+        <div class="arch-chip hi">Tailwind CSS</div>
+        <div class="arch-chip hi">SSE EventSource</div>
+        <div class="arch-chip">Port 3000</div>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">API Layer</div>
+      <div class="arch-layer-items">
+        <div class="arch-chip hi">FastAPI · Uvicorn</div>
+        <div class="arch-chip hi">SSE Streaming /analyze</div>
+        <div class="arch-chip">GET /health · GET /result</div>
+        <div class="arch-chip">ThreadPoolExecutor</div>
+        <div class="arch-chip">Port 8000</div>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">Agent Layer</div>
+      <div class="arch-layer-items">
+        <div class="arch-chip md">Planner</div>
+        <div class="arch-chip md">Website Agent</div>
+        <div class="arch-chip md">Competitor Agent</div>
+        <div class="arch-chip md">Knowledge Agent</div>
+        <div class="arch-chip md">GEO Agent</div>
+        <div class="arch-chip md">Gap Agent</div>
+        <div class="arch-chip md">Recommendation Agent</div>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">Tools Layer</div>
+      <div class="arch-layer-items">
+        <div class="arch-chip lo">Web Scraper · httpx</div>
+        <div class="arch-chip lo">Disk Cache (JSON)</div>
+        <div class="arch-chip lo">VectorStore (Actian)</div>
+        <div class="arch-chip gr">OpenAI GPT-4.1-nano</div>
+        <div class="arch-chip">Ollama fallback</div>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">Sponsor Layer</div>
+      <div class="arch-layer-items">
+        <div class="arch-chip hi">Band.ai · Chat Events</div>
+        <div class="arch-chip md">Guild.ai · Sessions</div>
+        <div class="arch-chip lo">Actian VectorAI · REST</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT FLOW DIAGRAM -->
+  <div style="margin-bottom: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim);">Agent Execution Flow</div>
+  <div class="agent-flow" style="margin-bottom: 40px;">
+    <div class="flow-col">
+      <div class="flow-col-label">Phase 1 · Ingest</div>
+      <div class="flow-node primary">
+        <div class="fn-name" style="color:var(--cyan)">Planner</div>
+        <div class="fn-desc">Breaks query into parallel tasks, assigns agents</div>
+      </div>
+      <div class="flow-node">
+        <div class="fn-name">Website Agent</div>
+        <div class="fn-desc">Scrapes target URLs, extracts text, builds content map</div>
+      </div>
+      <div class="flow-node">
+        <div class="fn-name">Competitor Agent</div>
+        <div class="fn-desc">Scrapes competitor URLs in parallel thread</div>
+      </div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-col">
+      <div class="flow-col-label">Phase 2 · Analyze (Parallel)</div>
+      <div class="flow-node">
+        <div class="fn-name">Knowledge Agent</div>
+        <div class="fn-desc">Extracts AI-citable facts, citations, entity density</div>
+      </div>
+      <div class="flow-node">
+        <div class="fn-name">GEO Agent</div>
+        <div class="fn-desc">Scores generative engine visibility (0–1 scale)</div>
+      </div>
+      <div class="flow-node">
+        <div class="fn-name">Gap Agent</div>
+        <div class="fn-desc">Compares vs. competitors, finds content blind spots</div>
+      </div>
+    </div>
+    <div class="flow-connector">→</div>
+    <div class="flow-col">
+      <div class="flow-col-label">Phase 3 · Deliver</div>
+      <div class="flow-node output">
+        <div class="fn-name" style="color:var(--green)">Recommendation Agent</div>
+        <div class="fn-desc">Generates ranked, cited, actionable improvements</div>
+      </div>
+      <div class="flow-node output">
+        <div class="fn-name" style="color:var(--green)">Orchestrator</div>
+        <div class="fn-desc">Assembles final result, streams to frontend via SSE</div>
+      </div>
+      <div class="flow-node output">
+        <div class="fn-name" style="color:var(--green)">Sponsors (async)</div>
+        <div class="fn-desc">Band events · Guild session log · Actian store</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API / DATA TABLE -->
+  <div style="margin-bottom: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim);">Key API Contracts</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Endpoint</th>
+        <th>Method</th>
+        <th>What it does</th>
+        <th>Response</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>/analyze</code></td>
+        <td><span class="badge b-cyan">POST</span></td>
+        <td style="color:var(--dim)">Kicks off swarm in background thread, returns SSE stream of agent step events</td>
+        <td><code>text/event-stream</code></td>
+      </tr>
+      <tr>
+        <td><code>/result</code></td>
+        <td><span class="badge b-green">GET</span></td>
+        <td style="color:var(--dim)">Fetch final structured result after SSE signals <code>done</code></td>
+        <td><code>application/json</code></td>
+      </tr>
+      <tr>
+        <td><code>/health</code></td>
+        <td><span class="badge b-green">GET</span></td>
+        <td style="color:var(--dim)">Reports Ollama/OpenAI status and all three sponsor connection states</td>
+        <td><code>{"band_connected": true, ...}</code></td>
+      </tr>
+      <tr>
+        <td><code>/loop/start</code></td>
+        <td><span class="badge b-cyan">POST</span></td>
+        <td style="color:var(--dim)">Starts the evolution loop — re-runs swarm every N seconds autonomously</td>
+        <td><code>{"loop_running": true}</code></td>
+      </tr>
+      <tr>
+        <td><code>/ingest</code></td>
+        <td><span class="badge b-cyan">POST</span></td>
+        <td style="color:var(--dim)">Re-scrapes and re-vectorizes all configured URLs into Actian</td>
+        <td><code>{"ok": true}</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SPONSOR INTEGRATION TABLE -->
+  <div style="margin-bottom: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim);">Sponsor Integration Details</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Sponsor</th><th>Auth</th><th>Key Endpoints Used</th><th>What We Do</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="color:var(--cyan)">Band.ai</td>
+        <td><code>X-API-Key</code> (two-tier: user → agent)</td>
+        <td><code>POST /api/v1/me/agents/register</code><br><code>POST /api/v1/agent/chats</code><br><code>POST /api/v1/agent/chats/{id}/events</code></td>
+        <td style="color:var(--dim)">Register as external agent, create chat room, broadcast every agent step as a typed <code>thought</code> event</td>
+      </tr>
+      <tr>
+        <td style="color:var(--purple-light)">Guild.ai</td>
+        <td><code>Bearer</code> token (device-flow login)</td>
+        <td><code>GET /me/sessions</code><br><code>POST /workspaces/{ws}/sessions</code><br><code>POST /sessions/{id}/events</code></td>
+        <td style="color:var(--dim)">Create a workspace session per swarm run, log each agent phase as a user message for full audit trail</td>
+      </tr>
+      <tr>
+        <td style="color:var(--amber)">Actian VectorAI</td>
+        <td>No auth (local) · Qdrant-compatible REST</td>
+        <td><code>PUT /collections/{name}</code><br><code>POST /collections/{name}/points</code><br><code>POST /collections/{name}/points/search</code></td>
+        <td style="color:var(--dim)">Store scraped content as vector embeddings, semantic search for relevant context during agent analysis</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 2: LESSONS LEARNED
+═══════════════════════════════════════════════ -->
+<section id="lessons">
+  <div class="sec-label">Section 02</div>
+  <h2 class="sec-title">Lessons <span class="grad-text">Learned</span></h2>
+  <p class="sec-sub">Real discoveries made during the build — not retrospective wisdom, but specific bugs found and fixed during integration with sponsor APIs and the agent swarm.</p>
+
+  <div class="lessons-grid">
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">1</div>
+        <div class="lesson-title">Band.ai: X-API-Key, not Bearer — and nested JSON bodies</div>
+      </div>
+      <div class="lesson-body">
+        The Band docs mention "API key" but we assumed <strong>Bearer token auth</strong> like most APIs — returning 401 every time.
+        The real pattern is <code>X-API-Key: band_u_*</code> for the user key,
+        and <code>X-API-Key: band_a_*</code> for the agent key.<br><br>
+        Additionally, request bodies are <strong>nested under a key</strong>:
+        <code>{"agent": {...}}</code>, not flat <code>{"name": ...}</code>.
+        Finding this required reading the OpenAPI spec directly from <code>docs.band.ai/openapi.json</code>.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — 401 every time</span>
+<span class="c-key">headers</span> = {<span class="c-str">"Authorization"</span>: <span class="c-str">f"Bearer {BAND_API_KEY}"</span>}
+
+<span class="c-comment"># CORRECT — 201 Created</span>
+<span class="c-key">headers</span> = {<span class="c-str">"X-API-Key"</span>: BAND_API_KEY}
+<span class="c-key">body</span>    = {<span class="c-str">"agent"</span>: {<span class="c-str">"name"</span>: <span class="c-str">"agentintel-swarm"</span>}}</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-cyan">Band.ai</span>
+        <span class="badge b-amber">Auth</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">2</div>
+        <div class="lesson-title">Guild.ai: api.guild.ai doesn't exist — correct base is app.guild.ai/api</div>
+      </div>
+      <div class="lesson-body">
+        Every request to <code>https://api.guild.ai/v1</code> failed with <strong>DNS resolution error</strong> — the host literally doesn't exist.
+        Found the correct base URL by grep-searching the Guild CLI JavaScript source code in the npx cache.
+        The correct URL is <code>https://app.guild.ai/api</code> with no version prefix.<br><br>
+        Also discovered that Guild's session model requires finding your workspace first
+        (<code>GET /me/workspaces</code>) then creating sessions within it.
+      </div>
+      <div class="codeblock"><span class="c-comment"># DNS failure — host doesn't exist</span>
+GUILD_API_BASE = <span class="c-str">"https://api.guild.ai/v1"</span>
+
+<span class="c-comment"># Correct — found in @guildai/cli source</span>
+GUILD_API_BASE = <span class="c-str">"https://app.guild.ai/api"</span>
+<span class="c-comment"># Create session: POST /workspaces/{ws}/sessions</span>
+<span class="c-comment"># Send event:    POST /sessions/{id}/events</span></div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-purple">Guild.ai</span>
+        <span class="badge b-amber">DNS</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">3</div>
+        <div class="lesson-title">max_tokens=512 silently truncated JSON — causing empty agent results</div>
+      </div>
+      <div class="lesson-body">
+        The Knowledge, Gap, and Recommendation agents were returning <strong>empty objects</strong>.
+        Debugging showed the LLM was truncating mid-JSON at exactly 512 tokens, producing
+        invalid JSON that failed to parse — silently returning <code>{}</code>.<br><br>
+        Fix: raised <code>max_tokens</code> to <strong>2048</strong>.
+        Also hardened <code>_parse_json()</code> with <code>json.JSONDecoder().raw_decode()</code>
+        to handle valid JSON followed by trailing text (a common LLM pattern).
+      </div>
+      <div class="codeblock"><span class="c-comment"># Silent failure — JSON cut at 512 tokens</span>
+<span class="c-key">max_tokens</span>=<span class="c-val">512</span>
+
+<span class="c-comment"># Fixed — plus raw_decode for trailing text</span>
+<span class="c-key">max_tokens</span>=<span class="c-val">2048</span>
+obj, _ = json.JSONDecoder().<span class="c-kw">raw_decode</span>(raw, start)</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-green">OpenAI</span>
+        <span class="badge b-amber">JSON Parsing</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">4</div>
+        <div class="lesson-title">Band agent key must be persisted — 409 on every restart otherwise</div>
+      </div>
+      <div class="lesson-body">
+        Band issues an <code>agent_a_*</code> key <strong>once</strong> on registration.
+        Re-registering the same agent name returns HTTP 409 Conflict — and you can't recover the key.
+        On every backend restart, Band would fail to connect.<br><br>
+        Fix: after first registration, immediately write <code>BAND_AGENT_KEY</code> to <code>.env</code>
+        so the key survives restarts. On subsequent starts, skip registration and use the persisted key.
+      </div>
+      <div class="codeblock"><span class="c-kw">def</span> <span class="c-key">_persist_agent_key</span>(self, key):
+    <span class="c-comment"># Write key to .env after first registration</span>
+    <span class="c-kw">with</span> open(env_path, <span class="c-str">"r"</span>) <span class="c-kw">as</span> f:
+        lines = f.readlines()
+    <span class="c-comment"># Update BAND_AGENT_KEY= line in place</span>
+    <span class="c-kw">with</span> open(env_path, <span class="c-str">"w"</span>) <span class="c-kw">as</span> f:
+        f.writelines(lines)</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-cyan">Band.ai</span>
+        <span class="badge b-amber">State Management</span>
+      </div>
+    </div>
+
+    <div class="lesson-card discovery">
+      <div class="lesson-header">
+        <div class="lesson-num">5</div>
+        <div class="lesson-title">.gitignore inline comments break pattern matching on Windows</div>
+      </div>
+      <div class="lesson-body">
+        Writing <code>.env  # API keys</code> in <code>.gitignore</code> treats the entire string
+        including <code># API keys</code> as the filename pattern — so <code>.env</code> was
+        <strong>never ignored</strong> and appeared staged for commit.<br><br>
+        Git's <code>.gitignore</code> format only supports comments on their <em>own line</em>.
+        Inline comments are not supported in any version of git.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — ".env               # API keys" is the pattern</span>
+.env               <span class="c-comment"># API keys</span>
+
+<span class="c-comment"># CORRECT — comment on its own line</span>
+<span class="c-comment"># API keys — never commit</span>
+.env</div>
+      <div class="lesson-tags">
+        <span class="badge b-amber">Discovery</span>
+        <span class="badge b-green">Git</span>
+      </div>
+    </div>
+
+    <div class="lesson-card discovery">
+      <div class="lesson-header">
+        <div class="lesson-num">6</div>
+        <div class="lesson-title">Nested git repo in frontend/ causes submodule issues</div>
+      </div>
+      <div class="lesson-body">
+        The frontend had its own <code>.git/</code> directory from when Next.js was scaffolded.
+        When the root repo tried to track <code>frontend/</code>, git treated it as an
+        <strong>unregistered submodule</strong> and refused to stage its files.<br><br>
+        Fix: <code>Remove-Item -Recurse -Force frontend\.git</code> to delete the nested repo,
+        then <code>git rm --cached -f frontend</code> to remove the submodule entry,
+        then re-stage <code>frontend/</code> as regular tracked files.
+      </div>
+      <div class="lesson-tags">
+        <span class="badge b-amber">Discovery</span>
+        <span class="badge b-green">Git</span>
+        <span class="badge b-purple">Submodule</span>
+      </div>
+    </div>
+
+    <div class="lesson-card win">
+      <div class="lesson-header">
+        <div class="lesson-num">7</div>
+        <div class="lesson-title">SSE streaming is the right pattern for long-running AI agents</div>
+      </div>
+      <div class="lesson-body">
+        The swarm takes 30–90 seconds. A simple HTTP request would <strong>time out</strong>
+        and leave the user staring at a blank screen.<br><br>
+        Server-Sent Events (SSE) from FastAPI lets the backend push each agent completion
+        event as it happens. The frontend renders progress in real time.
+        This pattern — <strong>kick off in a thread, stream progress via SSE, fetch full result on done</strong>
+        — is the right architecture for any long-running AI workload.
+      </div>
+      <div class="lesson-tags">
+        <span class="badge b-green">Win</span>
+        <span class="badge b-cyan">Architecture</span>
+        <span class="badge b-purple">UX</span>
+      </div>
+    </div>
+
+    <div class="lesson-card win">
+      <div class="lesson-header">
+        <div class="lesson-num">8</div>
+        <div class="lesson-title">Read sponsor CLI source code when docs fail — it always has the truth</div>
+      </div>
+      <div class="lesson-body">
+        For both Band and Guild, the published docs were incomplete or outdated.
+        The <strong>definitive source of truth</strong> was the CLI source code —
+        specifically the npx-cached JavaScript bundles which contain the exact
+        API endpoint strings, request bodies, and auth headers used in production.<br><br>
+        Grep the CLI source: <code>grep -r "sessions/\|X-API-Key\|/api/v" ~/.npm/_npx/</code>
+        — this saves hours of trial-and-error against real APIs.
+      </div>
+      <div class="lesson-tags">
+        <span class="badge b-green">Win</span>
+        <span class="badge b-cyan">Strategy</span>
+        <span class="badge b-amber">API Discovery</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">9</div>
+        <div class="lesson-title">$pid is a PowerShell reserved variable — shutdown was killing the wrong process</div>
+      </div>
+      <div class="lesson-body">
+        <code>shutdown.ps1</code> used <code>$pid</code> to hold the owning process ID from <code>$conn.OwningProcess</code>.
+        But <code>$pid</code> is a <strong>PowerShell automatic variable</strong> — it always holds the
+        current shell's own process ID (equivalent to <code>$$</code> in bash). Assigning to it silently fails;
+        it snaps back to the PowerShell PID.<br><br>
+        <code>Stop-Process -Id $pid</code> was attempting to kill the PowerShell process itself, not the node server.
+        The frontend was never actually stopped.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — $pid is always the PowerShell session PID</span>
+$pid = $conn.OwningProcess
+Stop-Process -Id $pid
+
+<span class="c-comment"># CORRECT — use a non-reserved name</span>
+$processId = $conn.OwningProcess
+Stop-Process -Id $processId</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-amber">PowerShell</span>
+        <span class="badge b-purple">Reserved Variable</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">10</div>
+        <div class="lesson-title">localhost resolves to IPv6 on Windows — use 127.0.0.1 explicitly</div>
+      </div>
+      <div class="lesson-body">
+        <code>start_all.ps1</code> polled <code>http://localhost:8000/health</code> to wait for the backend.
+        On Windows 10/11, <code>localhost</code> often resolves to <code>::1</code> (IPv6) first.
+        If uvicorn or Actian is bound to <code>0.0.0.0</code> (IPv4 only), the connection fails with
+        "connection refused" even though the service is running perfectly.<br><br>
+        The startup script was reporting backend not ready — causing the frontend to start before
+        the backend was confirmed up — when actually the backend had started fine on IPv4.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — may resolve to ::1 (IPv6) on Windows</span>
+Invoke-RestMethod -Uri <span class="c-str">"http://localhost:8000/health"</span>
+
+<span class="c-comment"># CORRECT — explicit IPv4 loopback</span>
+Invoke-RestMethod -Uri <span class="c-str">"http://127.0.0.1:8000/health"</span></div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-amber">Windows</span>
+        <span class="badge b-cyan">IPv6 / Networking</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">11</div>
+        <div class="lesson-title">?? null-coalescing operator is PowerShell 7+ only — Windows ships with 5.1</div>
+      </div>
+      <div class="lesson-body">
+        <code>start_all.ps1</code> used <code>$frontendPort ?? 3000</code> to default the port.
+        The <code>??</code> operator was introduced in <strong>PowerShell 7.0</strong>.
+        Windows ships with <strong>PowerShell 5.1</strong> and never auto-upgrades it —
+        the two coexist as separate executables (<code>powershell.exe</code> vs <code>pwsh.exe</code>).<br><br>
+        On any standard Windows machine without a manual PowerShell 7 install, this throws a parse error
+        and the entire startup script fails before launching anything.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — PowerShell 7+ only, breaks on default Windows</span>
+$displayPort = $frontendPort <span class="c-kw">??</span> 3000
+
+<span class="c-comment"># CORRECT — compatible with PowerShell 5.1+</span>
+$displayPort = <span class="c-kw">if</span> ($frontendPort) { $frontendPort } <span class="c-kw">else</span> { 3000 }</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-amber">PowerShell 5.1</span>
+        <span class="badge b-purple">Compatibility</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">12</div>
+        <div class="lesson-title">20s backend startup timeout too short — sponsors make network calls at init</div>
+      </div>
+      <div class="lesson-body">
+        The startup script gave the backend 20 seconds to respond on <code>/health</code>.
+        But Band, Guild, and Actian all make <strong>outbound HTTP calls inside their <code>__init__</code></strong>:
+        Band registers the agent, Guild checks <code>/me/sessions</code>, Actian probes the vector collection.
+        Under normal network conditions this totals 30–45 seconds on a cold start.<br><br>
+        The script was printing "Backend did not respond within 20s" and proceeding to start the frontend
+        against an unready backend, causing the frontend to get 502 errors on first load.
+      </div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-amber">Startup Timing</span>
+        <span class="badge b-cyan">Sponsor Init</span>
+      </div>
+    </div>
+
+    <div class="lesson-card gotcha">
+      <div class="lesson-header">
+        <div class="lesson-num">13</div>
+        <div class="lesson-title">Don't access private object attributes — use return values</div>
+      </div>
+      <div class="lesson-body">
+        <code>orchestrator.py</code> called <code>guild.start_run()</code> but discarded the return value,
+        then later read <code>guild._current_run_id</code> directly to include in the result payload.
+        This accesses internal state that the caller has no contract over.<br><br>
+        After the <code>guild.py</code> rewrite, <code>_current_run_id</code> could hold a stale ID
+        from a previous run if the current <code>start_run()</code> failed partway through —
+        silently poisoning the result with the wrong session ID.
+      </div>
+      <div class="codeblock"><span class="c-comment"># WRONG — reaching into private state, no contract</span>
+guild.start_run(session_id, query, iteration)
+result[<span class="c-str">"guild_run_id"</span>] = guild._current_run_id
+
+<span class="c-comment"># CORRECT — use the return value</span>
+guild_run_id = guild.start_run(session_id, query, iteration)
+result[<span class="c-str">"guild_run_id"</span>] = guild_run_id</div>
+      <div class="lesson-tags">
+        <span class="badge b-red">Gotcha</span>
+        <span class="badge b-purple">Encapsulation</span>
+        <span class="badge b-cyan">Python</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 3: SETUP INSTRUCTIONS
+═══════════════════════════════════════════════ -->
+<section id="setup">
+  <div class="sec-label">Section 03</div>
+  <h2 class="sec-title">Setup <span class="grad-text">Instructions</span></h2>
+  <p class="sec-sub">From clone to running swarm in under 10 minutes. All you need is Python 3.11+, Node 18+, and an OpenAI API key.</p>
+
+  <div class="setup-steps">
+
+    <!-- Step 1 -->
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Clone the repository</div>
+        <div class="step-desc">Requires <strong>Git</strong>, <strong>Python 3.11+</strong>, and <strong>Node 18+</strong>.</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>git clone https://github.com/researchsite/AgentIntel.git<br>
+          <span class="prompt">$ </span>cd AgentIntel
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Set up the Python backend</div>
+        <div class="step-desc">Create a virtual environment and install dependencies.</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>cd backend<br>
+          <span class="prompt">$ </span>python -m venv .venv<br>
+          <br>
+          <span class="comment"># Windows</span><br>
+          <span class="prompt">$ </span>.\.venv\Scripts\activate<br>
+          <span class="comment"># macOS / Linux</span><br>
+          <span class="prompt">$ </span>source .venv/bin/activate<br>
+          <br>
+          <span class="prompt">$ </span>pip install -r requirements.txt
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Configure environment variables</div>
+        <div class="step-desc">Copy the template and fill in your keys. Only <code>OPENAI_API_KEY</code> is required to run — all sponsors are optional.</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>cp .env.example .env<br>
+          <span class="prompt">$ </span><span class="comment"># Edit .env with your keys</span>
+        </div>
+        <div class="env-grid">
+          <div class="env-item">
+            <div class="env-key">OPENAI_API_KEY</div>
+            <div class="env-val">Your OpenAI API key. Powers all 7 agents.</div>
+            <div class="env-req">Required</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">OPENAI_ANALYSIS_MODEL</div>
+            <div class="env-val">Default: <code>gpt-4.1-nano</code>. Any chat model works.</div>
+            <div class="env-opt">Optional</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">BAND_API_KEY</div>
+            <div class="env-val">User key from app.band.ai (starts with <code>band_u_</code>)</div>
+            <div class="env-opt">Optional — sponsor</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">GUILD_API_KEY</div>
+            <div class="env-val">Device-flow token from: <code>npx @guildai/cli auth login</code></div>
+            <div class="env-opt">Optional — sponsor</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">GUILD_WORKSPACE</div>
+            <div class="env-val">Your Guild workspace: <code>username~workspace-name</code></div>
+            <div class="env-opt">Optional — sponsor</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">ACTIAN_HOST / PORT</div>
+            <div class="env-val">Default: <code>localhost:6573</code>. Requires Actian VectorAI DB running locally.</div>
+            <div class="env-opt">Optional — sponsor</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">OLLAMA_BASE_URL</div>
+            <div class="env-val">Default: <code>http://localhost:11434</code>. Used as LLM fallback if no OpenAI key.</div>
+            <div class="env-opt">Optional — fallback</div>
+          </div>
+          <div class="env-item">
+            <div class="env-key">EVOLUTION_INTERVAL_SECONDS</div>
+            <div class="env-val">How often the autonomous loop re-runs. Default: <code>300</code> (5 min).</div>
+            <div class="env-opt">Optional</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-title">Ingest content into the vector store</div>
+        <div class="step-desc">This scrapes the configured URLs and populates the Actian vector DB. Takes ~30 seconds. Results are cached to disk so subsequent runs skip the network.</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>cd backend<br>
+          <span class="prompt">$ </span>.\.venv\Scripts\python.exe ingest.py<br>
+          <span class="comment"># Output: Scraped 5 pages, vectorized 847 chunks, stored in Actian</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <div class="step-title">Start all services</div>
+        <div class="step-desc">Use the provided startup script. On Windows, run as-is. On macOS/Linux use the manual commands below.</div>
+        <div class="cmd">
+          <span class="comment"># Windows (PowerShell)</span><br>
+          <span class="prompt">$ </span>.\start_all.ps1<br>
+          <br>
+          <span class="comment"># macOS / Linux (two terminals)</span><br>
+          <span class="prompt">$ </span>cd backend &amp;&amp; .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --reload<br>
+          <span class="prompt">$ </span>cd frontend &amp;&amp; npm run dev
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-content">
+        <div class="step-title">Verify everything is connected</div>
+        <div class="step-desc">Open the health endpoint and confirm all services are live.</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>curl http://localhost:8000/health<br>
+          <br>
+          <span class="comment"># Expected response:</span><br>
+          {<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"status"</span>: <span style="color:var(--green)">"ok"</span>,<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"ollama"</span>: <span style="color:var(--amber)">true</span>,<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"band_connected"</span>: <span style="color:var(--amber)">true</span>,<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"guild_connected"</span>: <span style="color:var(--amber)">true</span>,<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"actian_connected"</span>: <span style="color:var(--amber)">true</span><br>
+          }
+        </div>
+        <table class="health-table" style="margin-top:16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;">
+          <tr><td class="dot-green">Frontend</td><td style="color:var(--dim)">http://localhost:3000 — main UI for running analyses</td></tr>
+          <tr><td class="dot-green">Backend API</td><td style="color:var(--dim)">http://localhost:8000 — FastAPI with auto-docs at /docs</td></tr>
+          <tr><td class="dot-green">Health check</td><td style="color:var(--dim)">http://localhost:8000/health — sponsor connection status</td></tr>
+          <tr><td class="dot-amber">Actian Dashboard</td><td style="color:var(--dim)">http://localhost:6575 — vector DB dashboard (if installed)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Step 7 -->
+    <div class="step">
+      <div class="step-num">7</div>
+      <div class="step-content">
+        <div class="step-title">Run your first analysis</div>
+        <div class="step-desc">Open the frontend, enter a URL to analyze, and watch the swarm work in real time. Or call the API directly:</div>
+        <div class="cmd">
+          <span class="prompt">$ </span>curl -X POST http://localhost:8000/analyze \<br>
+          &nbsp;&nbsp;-H <span style="color:var(--green)">"Content-Type: application/json"</span> \<br>
+          &nbsp;&nbsp;-d <span style="color:var(--green)">'{"query": "Analyze https://yoursite.com vs competitors"}'</span><br>
+          <br>
+          <span class="comment"># SSE stream of agent events flows back in real time</span><br>
+          <span class="comment"># Fetch final result: GET /result after receiving "done" event</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <strong>AgentIntel</strong> — Website Intelligence Swarm for AEO/GEO Analysis<br>
+  <a href="https://github.com/researchsite/AgentIntel">github.com/researchsite/AgentIntel</a>
+  &nbsp;·&nbsp; Built at the hackathon with Band.ai · Guild.ai · Actian · OpenAI
+</footer>
+
+<script>
+  function scrollTo(id) {
+    document.querySelector(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+
+  // Highlight active nav on scroll
+  const sections = ['arch', 'lessons', 'setup'];
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        document.querySelectorAll('.nav-link').forEach((l, i) => {
+          l.classList.toggle('active', sections[i] === id);
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+</script>
+</body>
+</html>

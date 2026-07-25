@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentIntel — Speaker Notes</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d14;
+    --surface: #13131e;
+    --border: rgba(255,255,255,0.08);
+    --cyan: #00d4ff;
+    --purple: #a78bfa;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --red: #f87171;
+    --text: #f0f0ff;
+    --dim: rgba(240,240,255,0.5);
+  }
+
+  html, body {
+    width: 100%; height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Inter', 'Segoe UI', sans-serif;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 20px;
+    flex-shrink: 0;
+  }
+
+  #timer-display {
+    font-size: 52px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  #timer-display.ok    { color: var(--green); }
+  #timer-display.warn  { color: var(--amber); }
+  #timer-display.danger{ color: var(--red); }
+
+  #progress-wrap { display: flex; flex-direction: column; gap: 8px; }
+  #slide-title-top {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--cyan);
+  }
+  #progress-track {
+    height: 6px; background: var(--border); border-radius: 3px;
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, #00d4ff, #7c3aed);
+    transition: width 0.4s ease;
+  }
+  #slide-dots { display: flex; gap: 6px; margin-top: 4px; }
+  .ndot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border); transition: background 0.2s;
+  }
+  .ndot.on { background: var(--cyan); }
+
+  #controls { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--text); cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(124,58,237,0.15));
+    border-color: rgba(0,212,255,0.3); color: var(--cyan);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, rgba(0,212,255,0.25), rgba(124,58,237,0.25)); }
+  #slide-counter-top { font-size: 13px; color: var(--dim); white-space: nowrap; }
+
+  /* ── MAIN BODY ── */
+  #main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── NOTES PANEL ── */
+  #notes-panel {
+    padding: 32px 36px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  #current-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--dim);
+  }
+  #current-title {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  #notes-text {
+    font-size: 21px;
+    line-height: 1.7;
+    color: var(--text);
+    flex: 1;
+  }
+  #notes-text strong { color: var(--cyan); font-weight: 700; }
+  #notes-text em { color: var(--amber); font-style: normal; }
+  #notes-text mark {
+    background: rgba(0,212,255,0.12);
+    color: var(--cyan); padding: 1px 4px; border-radius: 3px;
+  }
+
+  /* ── KEY BEATS ── */
+  #beats {
+    padding: 20px;
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.1);
+    border-radius: 12px;
+  }
+  #beats-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--cyan); margin-bottom: 12px;
+  }
+  .beat {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 6px 0; font-size: 14px; color: var(--dim);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .beat:last-child { border-bottom: none; }
+  .beat-bullet { color: var(--cyan); flex-shrink: 0; margin-top: 2px; }
+  .beat-text { line-height: 1.4; }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    display: flex; flex-direction: column; gap: 0;
+    overflow: hidden;
+  }
+
+  /* Timing bar */
+  #timing-bar {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #timing-label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-bottom: 12px; }
+  .timing-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .timing-row:last-child { border-bottom: none; }
+  .tr-slide { color: var(--dim); }
+  .tr-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tr-time.done { color: var(--green); }
+  .tr-time.current { color: var(--cyan); font-size: 14px; }
+  .tr-time.upcoming { color: rgba(240,240,255,0.3); }
+
+  /* Next slide panel */
+  #next-panel {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #next-label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+  #next-slide-name { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  #next-note { font-size: 13px; color: var(--dim); line-height: 1.4; }
+
+  /* Nav buttons */
+  #nav-buttons {
+    padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 10px;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    padding: 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); cursor: pointer; font-size: 15px; font-weight: 700;
+    transition: all 0.15s; text-align: center;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.06); }
+  #btn-next { border-color: rgba(0,212,255,0.3); color: var(--cyan); background: rgba(0,212,255,0.06); }
+  #btn-next:hover { background: rgba(0,212,255,0.12); }
+
+  /* Cue bar at bottom */
+  #cue-bar {
+    padding: 14px 24px;
+    background: rgba(245,158,11,0.06);
+    border-top: 1px solid rgba(245,158,11,0.15);
+    font-size: 13px; color: var(--amber);
+    text-align: center; font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  /* Keyboard hint */
+  #keyboard-hint {
+    padding: 10px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--dim); text-align: center;
+    flex-shrink: 0;
+  }
+  kbd {
+    padding: 2px 6px; border-radius: 4px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+    font-size: 11px; font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP BAR ═══ -->
+<div id="topbar">
+  <div id="timer-display" class="ok">0:00</div>
+
+  <div id="progress-wrap">
+    <div id="slide-title-top">Slide 1 — Hook</div>
+    <div id="progress-track"><div id="progress-fill" style="width:16.6%"></div></div>
+    <div id="slide-dots"></div>
+  </div>
+
+  <div id="controls">
+    <span id="slide-counter-top">1 / 6</span>
+    <button class="btn btn-primary" onclick="sendGoto(current - 1)">← Prev</button>
+    <button class="btn btn-primary" onclick="sendGoto(current + 1)">Next →</button>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+
+  <!-- Notes panel -->
+  <div id="notes-panel">
+    <div>
+      <div id="current-label">Now speaking</div>
+      <div id="current-title"></div>
+    </div>
+    <div id="notes-text"></div>
+    <div id="beats">
+      <div id="beats-label">Key Beats</div>
+      <div id="beats-list"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div id="timing-bar">
+      <div id="timing-label">Target Timing</div>
+      <div id="timing-list"></div>
+    </div>
+    <div id="next-panel">
+      <div id="next-label">Up Next →</div>
+      <div id="next-slide-name"></div>
+      <div id="next-note"></div>
+    </div>
+    <div id="nav-buttons">
+      <button class="nav-btn" id="btn-prev" onclick="sendGoto(current - 1)">← Previous Slide</button>
+      <button class="nav-btn" id="btn-next" onclick="sendGoto(current + 1)">Next Slide →</button>
+    </div>
+    <div id="cue-bar">📡 Synced with presentation window</div>
+    <div id="keyboard-hint"><kbd>←</kbd> <kbd>→</kbd> or <kbd>Space</kbd> to advance · <kbd>Home</kbd> to restart</div>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 6;
+  const bc = new BroadcastChannel('agentintel-preso');
+
+  let current = 0;
+  let elapsed = 0;
+  let localTimer = null;
+
+  // ── Slide data ──
+  const slides = [
+    {
+      title: 'Hook — The Stakes',
+      cue: '🎤 Open strong. Pause. Let it land.',
+      notes: `<strong>"Every day, AI decides who gets found."</strong><br><br>
+        Pause two beats. Let the room feel it.<br><br>
+        Then: <em>"AgentIntel makes sure it's you."</em><br><br>
+        This is the entire pitch in one line. Don't rush past it.
+        Set the energy — this isn't a research project, this is a business.`,
+      beats: [
+        'Pause after the first sentence — silence sells',
+        'Gesture toward the screen on "AgentIntel"',
+        'Finish with confidence, not a question',
+        'Target: 15 seconds flat'
+      ],
+      nextNote: 'Name the problem with numbers — 60%, Zero tools, $500B'
+    },
+    {
+      title: 'Problem — The Visibility Crisis',
+      cue: '📊 Three stats. Name each one clearly.',
+      notes: `The three-stat structure is <strong>deliberate</strong>. Hit each card as it lands on screen.<br><br>
+        <em>"Sixty-plus percent of product queries go to AI first."</em><br>
+        <em>"Zero tools exist to diagnose why AI doesn't cite you."</em><br>
+        <em>"Five hundred billion dollar SEO industry — none of it works for ChatGPT."</em><br><br>
+        Close with the bottom line: <strong>"Competitors are showing up. You're not. And you don't know why."</strong>
+        That's the pain we're solving.`,
+      beats: [
+        'Point to each stat card as you say the number',
+        '"Zero" is the most important word on this slide',
+        'The $500B number shows market size — investors notice that',
+        'End on the pain: "you don\'t know why" — that\'s the hook'
+      ],
+      nextNote: 'Transition: "We built a system that answers exactly that."'
+    },
+    {
+      title: 'Solution — The 7-Agent Swarm',
+      cue: '🤖 Technical credibility slide. Go fast but precise.',
+      notes: `<strong>"Seven specialized agents. One coordinated mission."</strong><br><br>
+        Scan the agent grid left to right — Planner, Website, Competitor, Knowledge, GEO, Gap, Recommend.
+        You don't need to explain each one. The visual does it.<br><br>
+        Then hit the flow: <em>"Ingest. Analyze. Deliver."</em><br><br>
+        Close with the key number: <mark>"URL to actionable intelligence in under ninety seconds."</mark><br><br>
+        This slide proves we understand distributed AI, not just prompt engineering.`,
+      beats: [
+        'Say "seven specialized agents" — the number is the credibility',
+        'Don\'t explain every agent — sweep your hand across the grid',
+        '"Parallel execution" signals real engineering',
+        'Ninety seconds is the demo hook — they\'ll want to see it'
+      ],
+      nextNote: 'Point to demo: "Here\'s what it actually found."'
+    },
+    {
+      title: 'Live Results — Real Output',
+      cue: '📈 Real data. Specific numbers. Calm delivery.',
+      notes: `We ran AgentIntel against <strong>OpenAI Docs, LangChain, and CrewAI</strong>.<br><br>
+        Walk the GEO scores: <em>"OpenAI 0.73 — they win on visibility. LangChain 0.61. CrewAI 0.58."</em><br><br>
+        Then pivot to the output: <strong>"Three critical knowledge gaps. Five ranked recommendations. In seventy-three seconds."</strong><br><br>
+        Read out rec #1 — the FAQ schema one — it's the most concrete.
+        Judges and investors respond to specificity.`,
+      beats: [
+        'Read the GEO scores like you\'re reading a scoreboard',
+        '"73 seconds" — say the exact time, not "under a minute"',
+        'Read recommendation #1 verbatim — it\'s specific and credible',
+        'If doing live demo, flip to the browser here'
+      ],
+      nextNote: 'Transition: "Here\'s what we built it on."'
+    },
+    {
+      title: 'Tech Stack — Sponsors',
+      cue: '🏗️ Name each sponsor. Make them feel used meaningfully.',
+      notes: `This is the <strong>sponsor credibility slide</strong>. Hit each one by name:<br><br>
+        <em>"Band.ai — real-time agent-to-agent messaging."</em><br>
+        <em>"Guild.ai — session observability for every run."</em><br>
+        <em>"Actian VectorAI — our knowledge persistence layer."</em><br>
+        <em>"OpenAI — the reasoning backbone for all seven agents."</em><br><br>
+        Then the closer: <mark>"Not a prototype. Every integration is live, tested, connected right now."</mark><br><br>
+        This is how you win hackathon sponsor prizes.`,
+      beats: [
+        'Pause before each sponsor name — give them their moment',
+        '"Not a prototype" is the most important line on this slide',
+        'Make eye contact with the judges on "right now"',
+        'Consider pointing to the health endpoint on screen'
+      ],
+      nextNote: 'Final slide — go out strong and confident'
+    },
+    {
+      title: 'The Win — Close',
+      cue: '🏆 High energy. Confident. Don\'t fade out.',
+      notes: `Three beats, slow:<br><br>
+        <strong>"Working code."</strong> — pause.<br>
+        <strong>"Real sponsors."</strong> — pause.<br>
+        <strong>"Real problem."</strong> — longer pause.<br><br>
+        Read the award categories — <em>say the hackathon names, don't skip them.</em><br><br>
+        Then the GitHub URL. Say it like you mean it.<br><br>
+        Don't apologize. Don't hedge. You built something real.
+        Close with: <em>"Thank you."</em> Then stop talking.`,
+      beats: [
+        'Slow down — three beats, three pauses',
+        'Say every award category out loud',
+        'The GitHub URL is the call to action — say it clearly',
+        'Finish strong: "Thank you." Full stop. No "so yeah..."'
+      ],
+      nextNote: '✅ End of deck — you\'re done. Don\'t add words.'
+    }
+  ];
+
+  const timings = [
+    { label: 'S1 Hook',     target: '0:00–0:15' },
+    { label: 'S2 Problem',  target: '0:15–0:35' },
+    { label: 'S3 Swarm',    target: '0:35–1:05' },
+    { label: 'S4 Results',  target: '1:05–1:25' },
+    { label: 'S5 Stack',    target: '1:25–1:45' },
+    { label: 'S6 Close',    target: '1:45–2:00' },
+  ];
+
+  // ── Build dots ──
+  const dotsEl = document.getElementById('slide-dots');
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'ndot' + (i === 0 ? ' on' : '');
+    d.onclick = () => sendGoto(i);
+    d.style.cursor = 'pointer';
+    dotsEl.appendChild(d);
+  }
+
+  // ── Build timing list ──
+  const timingList = document.getElementById('timing-list');
+  timings.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'timing-row';
+    row.id = 'timing-' + i;
+    row.innerHTML = `<span class="tr-slide">${t.label}</span><span class="tr-time upcoming">${t.target}</span>`;
+    timingList.appendChild(row);
+  });
+
+  // ── Timer ──
+  const timerEl = document.getElementById('timer-display');
+  function formatTime(ms) {
+    const s = Math.floor(ms / 1000);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function startLocalTimer() {
+    if (localTimer) return;
+    const start = Date.now() - elapsed;
+    localTimer = setInterval(() => {
+      elapsed = Date.now() - start;
+      updateTimer(elapsed);
+    }, 250);
+  }
+  function updateTimer(ms) {
+    const s = Math.floor(ms / 1000);
+    timerEl.textContent = formatTime(ms);
+    timerEl.className = s >= 100 ? 'danger' : s >= 80 ? 'warn' : 'ok';
+  }
+
+  // ── Update UI ──
+  function render(n) {
+    const s = slides[n];
+
+    // Notes
+    document.getElementById('current-label').textContent = `Slide ${n + 1} of ${TOTAL}`;
+    document.getElementById('current-title').textContent = s.title;
+    document.getElementById('notes-text').innerHTML = s.notes;
+
+    // Beats
+    const beatsList = document.getElementById('beats-list');
+    beatsList.innerHTML = s.beats.map(b =>
+      `<div class="beat"><span class="beat-bullet">▸</span><span class="beat-text">${b}</span></div>`
+    ).join('');
+
+    // Next
+    if (n + 1 < TOTAL) {
+      document.getElementById('next-slide-name').textContent = slides[n + 1].title;
+      document.getElementById('next-note').textContent = s.nextNote;
+    } else {
+      document.getElementById('next-slide-name').textContent = '— End of deck —';
+      document.getElementById('next-note').textContent = s.nextNote;
+    }
+
+    // Cue
+    document.getElementById('cue-bar').textContent = s.cue;
+
+    // Top bar
+    document.getElementById('slide-title-top').textContent = `Slide ${n+1} — ${s.title.split('—')[0].trim()}`;
+    document.getElementById('slide-counter-top').textContent = `${n+1} / ${TOTAL}`;
+    document.getElementById('progress-fill').style.width = ((n+1)/TOTAL*100) + '%';
+
+    // Dots
+    document.querySelectorAll('.ndot').forEach((d, i) => d.classList.toggle('on', i === n));
+
+    // Timing rows
+    document.querySelectorAll('.timing-row').forEach((row, i) => {
+      const span = row.querySelector('.tr-time');
+      if (i < n)      { span.className = 'tr-time done'; }
+      else if (i===n) { span.className = 'tr-time current'; }
+      else            { span.className = 'tr-time upcoming'; }
+    });
+  }
+
+  // ── Navigate ──
+  function sendGoto(n) {
+    if (n < 0 || n >= TOTAL) return;
+    current = n;
+    render(current);
+    bc.postMessage({ type: 'goto', n: current });
+    startLocalTimer();
+  }
+
+  // ── Receive from slides ──
+  bc.onmessage = e => {
+    if (e.data.type === 'slide') {
+      current = e.data.n;
+      render(current);
+    }
+    if (e.data.type === 'timer') {
+      elapsed = e.data.elapsed;
+      if (!localTimer) startLocalTimer();
+      updateTimer(elapsed);
+    }
+  };
+
+  // ── Keyboard ──
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); sendGoto(current + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')  { e.preventDefault(); sendGoto(current - 1); }
+    if (e.key === 'Home') sendGoto(0);
+    if (e.key === 'End')  sendGoto(TOTAL - 1);
+  });
+
+  // ── Init ──
+  render(0);
+  startLocalTimer();
+</script>
+</body>
+</html>
